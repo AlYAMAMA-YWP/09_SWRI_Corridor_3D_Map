@@ -17,6 +17,7 @@ export function createStudioViewer(modalEl) {
   const closeBtn = modalEl.querySelector('#studio-close-btn');
   const resetCamBtn = modalEl.querySelector('#studio-reset-btn');
   const wireBtn = modalEl.querySelector('#studio-wire-btn');
+  const audioBtn = modalEl.querySelector('#studio-audio-btn');
 
   let renderer = null;
   let scene = null;
@@ -25,6 +26,8 @@ export function createStudioViewer(modalEl) {
   let envRT = null;
   let activeGroup = null;
   let animId = null;
+  let studioAudio = null;
+  let activeAudioUrl = './audio/stop_06_studio_ps.mp3';
   let clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 100);
   let modelMinY = -10;
   let modelMaxY = 30;
@@ -35,6 +38,7 @@ export function createStudioViewer(modalEl) {
   const MODEL_META = {
     ps: {
       url: './models/ps_lod400.glb',
+      audioUrl: './audio/stop_06_studio_ps.mp3',
       title: 'محطة رفع مياه الأمطار الرئيسية — LOD 400 (Project1.rvt)',
       subtitle: '7,263 عنصراً معمارياً وإنشائياً وميكانيكياً · مضخات وونش علوي وهيدرات DN2800',
       parts: {
@@ -46,6 +50,7 @@ export function createStudioViewer(modalEl) {
     },
     of: {
       url: './models/outfall_lod400.glb',
+      audioUrl: './audio/stop_05_marine_outfall.mp3',
       title: 'المصب البحري على البحر الأحمر — LOD 400 (SWRI_MarineOutfall_R2025.rvt)',
       subtitle: '9,460 مثلثاً من الخوازيق الساندة وغرفة الخرسانة ومداخل DN2800 وقاع البحر',
       parts: {
@@ -57,13 +62,28 @@ export function createStudioViewer(modalEl) {
     },
     site: {
       url: './models/site_compound.glb',
+      audioUrl: './audio/stop_02_pump_station.mp3',
       title: 'المخطط العام ومباني محطة الملك سعود المساندة (Master Site Federation)',
       subtitle: 'الأسوار والبوابات والطرق الأسفلتية والجزر الخضراء والمباني المساندة',
       parts: {},
     },
   };
 
+  const stopStudioAudio = () => {
+    if (studioAudio) {
+      studioAudio.onended = null;
+      studioAudio.onerror = null;
+      studioAudio.pause();
+      studioAudio = null;
+    }
+    if (audioBtn) {
+      audioBtn.textContent = '🔊 شرح صوتي';
+      audioBtn.classList.remove('active');
+    }
+  };
+
   const disposeScene = () => {
+    stopStudioAudio();
     if (animId) cancelAnimationFrame(animId);
     animId = null;
     if (controls) { controls.dispose(); controls = null; }
@@ -94,6 +114,7 @@ export function createStudioViewer(modalEl) {
   const open = async (key) => {
     const info = MODEL_META[key];
     if (!info) return;
+    activeAudioUrl = info.audioUrl || './audio/stop_06_studio_ps.mp3';
     modalEl.classList.remove('hidden');
     disposeScene();
 
@@ -235,6 +256,31 @@ export function createStudioViewer(modalEl) {
     controls.target.copy(baseTarget);
     controls.update();
   });
+
+  if (audioBtn) {
+    audioBtn.addEventListener('click', () => {
+      if (studioAudio) {
+        stopStudioAudio();
+        return;
+      }
+      const audio = new Audio(activeAudioUrl);
+      studioAudio = audio;
+      audioBtn.textContent = '⏹ إيقاف الشرح';
+      audioBtn.classList.add('active');
+      audio.onended = () => {
+        if (studioAudio === audio) stopStudioAudio();
+      };
+      audio.onerror = () => {
+        if (studioAudio === audio) stopStudioAudio();
+      };
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (studioAudio === audio) stopStudioAudio();
+        });
+      }
+    });
+  }
 
   closeBtn.addEventListener('click', () => {
     modalEl.classList.add('hidden');

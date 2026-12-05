@@ -15,8 +15,8 @@
       href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="./assets/index-B9rE-qjo.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CUfneg7c.css">
+    <script type="module" crossorigin src="./assets/index-7nKWbbTs.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B3x01VrW.css">
   </head>
   <body>
     <div id="map"></div>
@@ -32,7 +32,7 @@
       </div>
 
       <div class="exec-actions">
-        <button id="tour-btn" class="exec-btn gold" type="button">جولة عرض تنفيذية 🎬</button>
+        <button id="tour-btn" class="exec-btn gold" type="button">جولة عرض بالصوت 🎙️</button>
         <button id="studio-ps-top-btn" class="exec-btn accent" type="button">معاينة محطة الضخ LOD 400 🔍</button>
         <button id="studio-of-top-btn" class="exec-btn outline" type="button">معاينة المصب البحري 🔍</button>
         <button id="pres-mode-btn" class="exec-btn outline" type="button" title="إخفاء/إظهار القوائم للعرض على الشاشات">وضع العرض</button>
@@ -41,12 +41,20 @@
 
     <!-- Tour Narrative Caption Banner -->
     <div id="tour-banner" class="tour-banner hidden" aria-live="polite">
-      <div class="tour-step-badge" id="tour-step-badge">1 / 5</div>
+      <div class="tour-step-wrap">
+        <div class="tour-step-badge" id="tour-step-badge">1 / 5</div>
+        <div id="tour-wave" class="tour-wave" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
       <div class="tour-copy">
         <div class="tour-title" id="tour-title"></div>
         <div class="tour-desc" id="tour-desc"></div>
       </div>
-      <button id="tour-stop-btn" class="icon-btn" type="button" aria-label="إيقاف الجولة">✕</button>
+      <div class="tour-controls">
+        <button id="tour-prev-btn" class="tour-ctrl-btn" type="button" title="المحطة السابقة">السابق</button>
+        <button id="tour-next-btn" class="tour-ctrl-btn" type="button" title="المحطة التالية">التالي</button>
+        <button id="tour-mute-btn" class="tour-ctrl-btn audio" type="button" title="كتم / تشغيل التعليق الصوتي" aria-label="كتم أو تشغيل الصوت">🔊</button>
+        <button id="tour-stop-btn" class="icon-btn" type="button" aria-label="إيقاف الجولة">✕</button>
+      </div>
     </div>
 
     <!-- Compact Expand Toggle (Mobile / Collapsed HUD) -->
@@ -169,6 +177,7 @@
           <div id="studio-subtitle" class="studio-subtitle"></div>
         </div>
         <div class="studio-top-btns">
+          <button id="studio-audio-btn" class="exec-btn accent" type="button">🔊 شرح صوتي</button>
           <button id="studio-wire-btn" class="exec-btn outline" type="button">شبكة هندسية</button>
           <button id="studio-reset-btn" class="exec-btn outline" type="button">إعادة ضبط الكاميرا</button>
           <button id="studio-close-btn" class="exec-btn gold" type="button">العودة للخريطة ✕</button>

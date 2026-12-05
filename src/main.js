@@ -36,30 +36,35 @@ const PRESETS = {
 const TOUR_STOPS = [
   {
     preset: 'overview',
+    audio: './audio/stop_01_overview.mp3',
     title: '1. النظرة الشاملة لمسار تصريف الأمطار (6.72 كم)',
     desc: 'يربط المشروع محطة الرفع الرئيسية شرقاً بالمصب البحري غرباً عبر خطي طرد عملاقين بقطر DN2800 GRP بمحاذاة طريق الملك سعود.',
     waitMs: 5200,
   },
   {
     preset: 'ps',
+    audio: './audio/stop_02_pump_station.mp3',
     title: '2. محطة رفع الملك سعود الرئيسية ومباني الموقع العام',
     desc: 'نموذج Revit LOD 400 كامل (7,263 عنصراً) يشمل الخزانات السفلية والمضخات والونش العلوي والمباني المساندة والأسوار والطرق.',
     waitMs: 5500,
   },
   {
     center: [39.0927, 21.8111], zoom: 18.7, pitch: 62, bearing: -42,
+    audio: './audio/stop_03_east_tiein.mp3',
     title: '3. الكتل الخرسانية الداعمة الشرقية (TB-1 & TB-2)',
     desc: 'تفريغ بولي مصمت بالكامل حول منحنيات خطوط الطرد بعد الخروج من هيدرات المحطة مباشرةً بـ 0 تعارضات.',
     waitMs: 5000,
   },
   {
     preset: 'av',
+    audio: './audio/stop_04_air_valves.mp3',
     title: '4. غرف صمامات الهواء الخرسانية (22 غرفة — IFC-CI-0063)',
     desc: 'غرف مزدوجة متوازية بقواعد مقصوصة هندسياً لمنع أي تداخل مع وجود فتحات الصيانة المعدنية أعلى الغرف.',
     waitMs: 5000,
   },
   {
     preset: 'of',
+    audio: './audio/stop_05_marine_outfall.mp3',
     title: '5. المصب البحري على ساحل البحر الأحمر (SWRI_MarineOutfall)',
     desc: 'غرفة المصب الخرسانية وخوازيق السند المتقاطعة والكتل TB-6/TB-7 عند علامة الصفر البحري بمحاذاة منشأة الشاطئ الفعلية.',
     waitMs: 5500,
@@ -79,9 +84,13 @@ const inspStudioBtn = document.getElementById('insp-studio-btn');
 const inspCloseBtn = document.getElementById('insp-close-btn');
 const tourBanner = document.getElementById('tour-banner');
 const tourStepBadge = document.getElementById('tour-step-badge');
+const tourWave = document.getElementById('tour-wave');
 const tourTitle = document.getElementById('tour-title');
 const tourDesc = document.getElementById('tour-desc');
 const tourBtn = document.getElementById('tour-btn');
+const tourPrevBtn = document.getElementById('tour-prev-btn');
+const tourNextBtn = document.getElementById('tour-next-btn');
+const tourMuteBtn = document.getElementById('tour-mute-btn');
 const tourStopBtn = document.getElementById('tour-stop-btn');
 const presModeBtn = document.getElementById('pres-mode-btn');
 
@@ -206,40 +215,129 @@ function showInspector(props) {
 }
 
 // Studio modal button triggers
-document.getElementById('studio-ps-top-btn').addEventListener('click', () => studio.open('ps'));
-document.getElementById('studio-of-top-btn').addEventListener('click', () => studio.open('of'));
+const openStudio = (key) => {
+  stopTour();
+  studio.open(key);
+};
+document.getElementById('studio-ps-top-btn').addEventListener('click', () => openStudio('ps'));
+document.getElementById('studio-of-top-btn').addEventListener('click', () => openStudio('of'));
 document.querySelectorAll('.studio-trigger').forEach((btn) => {
-  btn.addEventListener('click', () => studio.open(btn.dataset.studio));
+  btn.addEventListener('click', () => openStudio(btn.dataset.studio));
 });
 
-// Guided Tour Engine
+// Synchronize inspector studio launch with openStudio
+inspStudioBtn.addEventListener('click', () => {
+  if (typeof stopTour === 'function') stopTour();
+});
+
+// Guided Tour Engine with Saudi Arabic Neural Voiceover
 let tourTimer = null;
 let tourActive = false;
+let tourIndex = 0;
+let tourMuted = false;
+let tourAudio = null;
+
+const stopTourAudio = () => {
+  if (tourAudio) {
+    tourAudio.onended = null;
+    tourAudio.onerror = null;
+    tourAudio.pause();
+    tourAudio = null;
+  }
+  tourWave.classList.remove('speaking');
+};
+
+const scheduleTourAdvance = (delayMs, nextIdx) => {
+  if (tourTimer) clearTimeout(tourTimer);
+  tourTimer = setTimeout(() => runTourStep(nextIdx), delayMs);
+};
+
 const stopTour = () => {
   tourActive = false;
   if (tourTimer) clearTimeout(tourTimer);
   tourTimer = null;
+  stopTourAudio();
   tourBanner.classList.add('hidden');
-  tourBtn.textContent = 'جولة عرض تنفيذية 🎬';
+  tourBtn.textContent = 'جولة عرض بالصوت 🎙️';
 };
+
 const runTourStep = (idx) => {
-  if (!tourActive || idx >= TOUR_STOPS.length) {
+  if (!tourActive || idx >= TOUR_STOPS.length || idx < 0) {
     stopTour();
     return;
   }
+  tourIndex = idx;
+  if (tourTimer) {
+    clearTimeout(tourTimer);
+    tourTimer = null;
+  }
+  stopTourAudio();
+
   const st = TOUR_STOPS[idx];
   tourStepBadge.textContent = `${idx + 1} / ${TOUR_STOPS.length}`;
   tourTitle.textContent = st.title;
   tourDesc.textContent = st.desc;
+  tourPrevBtn.disabled = idx === 0;
+  tourNextBtn.textContent = idx === TOUR_STOPS.length - 1 ? 'إنهاء' : 'التالي';
   tourBanner.classList.remove('hidden');
   flyToTarget(st.preset ? PRESETS[st.preset] : st, true);
-  tourTimer = setTimeout(() => runTourStep(idx + 1), st.waitMs);
+
+  if (tourMuted || !st.audio) {
+    scheduleTourAdvance(st.waitMs, idx + 1);
+    return;
+  }
+
+  const audio = new Audio(st.audio);
+  tourAudio = audio;
+  audio.onended = () => {
+    tourWave.classList.remove('speaking');
+    if (tourActive && tourAudio === audio) {
+      scheduleTourAdvance(1200, idx + 1);
+    }
+  };
+  audio.onerror = () => {
+    tourWave.classList.remove('speaking');
+    if (tourActive && tourAudio === audio) {
+      scheduleTourAdvance(st.waitMs, idx + 1);
+    }
+  };
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        if (tourActive && tourAudio === audio) tourWave.classList.add('speaking');
+      })
+      .catch(() => {
+        tourWave.classList.remove('speaking');
+        if (tourActive && tourAudio === audio) {
+          scheduleTourAdvance(st.waitMs, idx + 1);
+        }
+      });
+  }
 };
+
 tourBtn.addEventListener('click', () => {
   if (tourActive) { stopTour(); return; }
   tourActive = true;
   tourBtn.textContent = 'إيقاف الجولة ⏹';
   runTourStep(0);
+});
+tourPrevBtn.addEventListener('click', () => {
+  if (tourActive && tourIndex > 0) runTourStep(tourIndex - 1);
+});
+tourNextBtn.addEventListener('click', () => {
+  if (tourActive) runTourStep(tourIndex + 1);
+});
+tourMuteBtn.addEventListener('click', () => {
+  tourMuted = !tourMuted;
+  tourMuteBtn.textContent = tourMuted ? '🔇' : '🔊';
+  tourMuteBtn.classList.toggle('muted', tourMuted);
+  if (tourMuted) {
+    stopTourAudio();
+    if (tourActive) scheduleTourAdvance(TOUR_STOPS[tourIndex].waitMs, tourIndex + 1);
+  } else if (tourActive) {
+    runTourStep(tourIndex);
+  }
 });
 tourStopBtn.addEventListener('click', stopTour);
 

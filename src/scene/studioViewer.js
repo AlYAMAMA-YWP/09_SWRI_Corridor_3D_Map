@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { playBroadcastVoice } from './tourAudioEngine.js';
 
 /**
  * Fullscreen LOD 400 Architectural Studio Modal
@@ -71,9 +72,7 @@ export function createStudioViewer(modalEl) {
 
   const stopStudioAudio = () => {
     if (studioAudio) {
-      studioAudio.onended = null;
-      studioAudio.onerror = null;
-      studioAudio.pause();
+      studioAudio.stop();
       studioAudio = null;
     }
     if (audioBtn) {
@@ -263,22 +262,17 @@ export function createStudioViewer(modalEl) {
         stopStudioAudio();
         return;
       }
-      const audio = new Audio(activeAudioUrl);
-      studioAudio = audio;
       audioBtn.textContent = '⏹ إيقاف الشرح';
       audioBtn.classList.add('active');
-      audio.onended = () => {
-        if (studioAudio === audio) stopStudioAudio();
-      };
-      audio.onerror = () => {
-        if (studioAudio === audio) stopStudioAudio();
-      };
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          if (studioAudio === audio) stopStudioAudio();
-        });
-      }
+      const handle = playBroadcastVoice(activeAudioUrl, {
+        onEnd: () => {
+          if (studioAudio === handle) stopStudioAudio();
+        },
+        onError: () => {
+          if (studioAudio === handle) stopStudioAudio();
+        },
+      });
+      studioAudio = handle;
     });
   }
 

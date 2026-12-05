@@ -2,6 +2,7 @@ import './style.css';
 import maplibregl from 'maplibre-gl';
 import { createCorridor3DLayer } from './scene/corridor3DLayer.js';
 import { createStudioViewer } from './scene/studioViewer.js';
+import { createAmbientBed, playBroadcastVoice } from './scene/tourAudioEngine.js';
 
 const BASEMAPS = {
   hybrid: [
@@ -37,36 +38,36 @@ const TOUR_STOPS = [
   {
     preset: 'overview',
     audio: './audio/stop_01_overview.mp3',
-    title: '1. النظرة الشاملة لمسار تصريف الأمطار (6.72 كم)',
-    desc: 'يربط المشروع محطة الرفع الرئيسية شرقاً بالمصب البحري غرباً عبر خطي طرد عملاقين بقطر DN2800 GRP بمحاذاة طريق الملك سعود.',
+    title: '1. الشريان الحيوي لمسار الصواري — جدة',
+    desc: 'أكثر من 6.5 كم تربط محطة الرفع الرئيسية شرقاً بالمصب البحري على البحر الأحمر غرباً بدون أي تعارضات.',
     waitMs: 5200,
   },
   {
     preset: 'ps',
     audio: './audio/stop_02_pump_station.mp3',
-    title: '2. محطة رفع الملك سعود الرئيسية ومباني الموقع العام',
-    desc: 'نموذج Revit LOD 400 كامل (7,263 عنصراً) يشمل الخزانات السفلية والمضخات والونش العلوي والمباني المساندة والأسوار والطرق.',
+    title: '2. قلب المشروع: محطة رفع الملك سعود الرئيسية',
+    desc: 'نموذج تنفيذي دقيق يضم 12 مضخة عملاقة والخزانات السفلية والونش العلوي وكامل المباني المساندة.',
     waitMs: 5500,
   },
   {
     center: [39.0927, 21.8111], zoom: 18.7, pitch: 62, bearing: -42,
     audio: './audio/stop_03_east_tiein.mp3',
-    title: '3. الكتل الخرسانية الداعمة الشرقية (TB-1 & TB-2)',
-    desc: 'تفريغ بولي مصمت بالكامل حول منحنيات خطوط الطرد بعد الخروج من هيدرات المحطة مباشرةً بـ 0 تعارضات.',
+    title: '3. انطلاق خطي الطرد العملاقين بمحاذاة طريق الملك سعود',
+    desc: 'خطان متوازيان بقطر يقارب 3 أمتار مع كتل خرسانية داعمة مصممة بأعلى درجات الأمان الهيدروليكي.',
     waitMs: 5000,
   },
   {
     preset: 'av',
     audio: './audio/stop_04_air_valves.mp3',
-    title: '4. غرف صمامات الهواء الخرسانية (22 غرفة — IFC-CI-0063)',
-    desc: 'غرف مزدوجة متوازية بقواعد مقصوصة هندسياً لمنع أي تداخل مع وجود فتحات الصيانة المعدنية أعلى الغرف.',
+    title: '4. غرف صمامات الهواء الموزعة على المسار',
+    desc: '22 غرفة خرسانية مزدوجة بقواعد خالية من التداخل وفتحات صيانة مباشرة تضمن التشغيل المستدام.',
     waitMs: 5000,
   },
   {
     preset: 'of',
     audio: './audio/stop_05_marine_outfall.mp3',
-    title: '5. المصب البحري على ساحل البحر الأحمر (SWRI_MarineOutfall)',
-    desc: 'غرفة المصب الخرسانية وخوازيق السند المتقاطعة والكتل TB-6/TB-7 عند علامة الصفر البحري بمحاذاة منشأة الشاطئ الفعلية.',
+    title: '5. المصب البحري على ساحل البحر الأحمر',
+    desc: 'التقاء غرفة المصب الخرسانية وخوازيق السند على عمق يتجاوز 3 أمتار بتكامل تام مع الواقع الميداني.',
     waitMs: 5500,
   },
 ];
@@ -155,18 +156,18 @@ const getPad = () => {
   };
 };
 
-const flyToTarget = (cfg, animate = true) => {
+const flyToTarget = (cfg, animate = true, duration = 1500) => {
   const pad = getPad();
   if (cfg.bounds) {
     map.fitBounds(cfg.bounds, {
       padding: pad,
       pitch: cfg.pitch ?? 44,
       bearing: cfg.bearing ?? -12,
-      duration: animate ? 1500 : 0,
+      duration: animate ? duration : 0,
     });
   } else {
     const opts = { ...cfg, padding: pad };
-    if (animate) map.flyTo({ ...opts, duration: 1500, essential: true });
+    if (animate) map.flyTo({ ...opts, duration, essential: true });
     else map.jumpTo(opts);
   }
 };
@@ -230,19 +231,42 @@ inspStudioBtn.addEventListener('click', () => {
   if (typeof stopTour === 'function') stopTour();
 });
 
-// Guided Tour Engine with Saudi Arabic Neural Voiceover
+// Guided Tour Engine with Executive Voiceover, Ambient Bed & Cinematic Camera Drift
+const ambientBed = createAmbientBed();
 let tourTimer = null;
+let driftTimer = null;
 let tourActive = false;
 let tourIndex = 0;
 let tourMuted = false;
-let tourAudio = null;
+let tourAudioHandle = null;
+
+const clearDrift = () => {
+  if (driftTimer) {
+    clearTimeout(driftTimer);
+    driftTimer = null;
+  }
+};
+
+const startTourDrift = () => {
+  clearDrift();
+  driftTimer = setTimeout(() => {
+    if (!tourActive) return;
+    map.easeTo({
+      bearing: map.getBearing() + 14,
+      duration: 10000,
+      easing: (t) => t,
+    });
+  }, 2450);
+};
+
+['dragstart', 'wheel', 'touchstart'].forEach((evt) => {
+  map.on(evt, clearDrift);
+});
 
 const stopTourAudio = () => {
-  if (tourAudio) {
-    tourAudio.onended = null;
-    tourAudio.onerror = null;
-    tourAudio.pause();
-    tourAudio = null;
+  if (tourAudioHandle) {
+    tourAudioHandle.stop();
+    tourAudioHandle = null;
   }
   tourWave.classList.remove('speaking');
 };
@@ -256,7 +280,10 @@ const stopTour = () => {
   tourActive = false;
   if (tourTimer) clearTimeout(tourTimer);
   tourTimer = null;
+  clearDrift();
+  map.stop();
   stopTourAudio();
+  ambientBed.stop();
   tourBanner.classList.add('hidden');
   tourBtn.textContent = 'جولة عرض بالصوت 🎙️';
 };
@@ -271,6 +298,8 @@ const runTourStep = (idx) => {
     clearTimeout(tourTimer);
     tourTimer = null;
   }
+  clearDrift();
+  map.stop();
   stopTourAudio();
 
   const st = TOUR_STOPS[idx];
@@ -280,46 +309,42 @@ const runTourStep = (idx) => {
   tourPrevBtn.disabled = idx === 0;
   tourNextBtn.textContent = idx === TOUR_STOPS.length - 1 ? 'إنهاء' : 'التالي';
   tourBanner.classList.remove('hidden');
-  flyToTarget(st.preset ? PRESETS[st.preset] : st, true);
+  flyToTarget(st.preset ? PRESETS[st.preset] : st, true, 2400);
+  startTourDrift();
 
   if (tourMuted || !st.audio) {
     scheduleTourAdvance(st.waitMs, idx + 1);
     return;
   }
 
-  const audio = new Audio(st.audio);
-  tourAudio = audio;
-  audio.onended = () => {
-    tourWave.classList.remove('speaking');
-    if (tourActive && tourAudio === audio) {
-      scheduleTourAdvance(1200, idx + 1);
-    }
-  };
-  audio.onerror = () => {
-    tourWave.classList.remove('speaking');
-    if (tourActive && tourAudio === audio) {
-      scheduleTourAdvance(st.waitMs, idx + 1);
-    }
-  };
-  const playPromise = audio.play();
-  if (playPromise && typeof playPromise.then === 'function') {
-    playPromise
-      .then(() => {
-        if (tourActive && tourAudio === audio) tourWave.classList.add('speaking');
-      })
-      .catch(() => {
-        tourWave.classList.remove('speaking');
-        if (tourActive && tourAudio === audio) {
-          scheduleTourAdvance(st.waitMs, idx + 1);
-        }
-      });
-  }
+  const handle = playBroadcastVoice(st.audio, {
+    onStart: () => {
+      if (tourActive && tourAudioHandle === handle) {
+        tourWave.classList.add('speaking');
+      }
+    },
+    onEnd: () => {
+      tourWave.classList.remove('speaking');
+      if (tourActive && tourAudioHandle === handle) {
+        scheduleTourAdvance(650, idx + 1);
+      }
+    },
+    onError: () => {
+      tourWave.classList.remove('speaking');
+      if (tourActive && tourAudioHandle === handle) {
+        scheduleTourAdvance(st.waitMs, idx + 1);
+      }
+    },
+  });
+  tourAudioHandle = handle;
 };
 
 tourBtn.addEventListener('click', () => {
   if (tourActive) { stopTour(); return; }
   tourActive = true;
   tourBtn.textContent = 'إيقاف الجولة ⏹';
+  ambientBed.setMuted(tourMuted);
+  if (!tourMuted) ambientBed.start();
   runTourStep(0);
 });
 tourPrevBtn.addEventListener('click', () => {
@@ -332,10 +357,12 @@ tourMuteBtn.addEventListener('click', () => {
   tourMuted = !tourMuted;
   tourMuteBtn.textContent = tourMuted ? '🔇' : '🔊';
   tourMuteBtn.classList.toggle('muted', tourMuted);
+  ambientBed.setMuted(tourMuted);
   if (tourMuted) {
     stopTourAudio();
     if (tourActive) scheduleTourAdvance(TOUR_STOPS[tourIndex].waitMs, tourIndex + 1);
   } else if (tourActive) {
+    ambientBed.start();
     runTourStep(tourIndex);
   }
 });

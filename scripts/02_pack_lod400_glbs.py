@@ -11,8 +11,16 @@ N0 = 2411910.000
 
 RAW_DIR = r"D:\م هاني\09_SWRI_Corridor_3D_Map\_raw_export"
 SITE_JSON = r"D:\م هاني\00_Master_Site_Federation\03_Work_DXF\site_master_layout_extracted.json"
+FM_GEOM_JSON = r"D:\م هاني\08_Force_Main\00_Audit\fm_live_geometry.json"
 OUT_MODELS = r"D:\م هاني\09_SWRI_Corridor_3D_Map\public\models"
 os.makedirs(OUT_MODELS, exist_ok=True)
+
+with open(FM_GEOM_JSON, "r", encoding="utf-8") as fmf:
+    _fm_avs = json.load(fmf).get("air_valves", [])
+AV_DZ_TARGETS = [
+    (float(av["center_local"][0]), float(av["center_local"][1]), 3.02 - float(av["z_roof_top"]) + 0.12)
+    for av in _fm_avs
+]
 
 
 def srgb_to_lin(c255):
@@ -330,12 +338,50 @@ def pack_revit_link(link_key, glb_name, project_merc=False):
         if ch["link"] != link_key:
             continue
         by_bucket.setdefault(ch["bucket"], []).append(ch)
+
+    if link_key == "OF" and "of_permanent" in by_bucket:
+        perm_chunks = by_bucket.pop("of_permanent")
+        main_prims = []
+        wing_prims = []
+        for ch in perm_chunks:
+            arr = array.array("f")
+            with open(os.path.join(RAW_DIR, ch["file"]), "rb") as bf:
+                arr.fromfile(bf, ch["triangles"] * 9)
+            main_raw = array.array("f")
+            wing_raw = array.array("f")
+            for ti in range(ch["triangles"]):
+                b = ti * 9
+                yc = (arr[b + 1] + arr[b + 4] + arr[b + 7]) / 3.0
+                if yc < 27.5 or yc > 56.2:
+                    wing_raw.extend(arr[b:b + 9])
+                else:
+                    main_raw.extend(arr[b:b + 9])
+            mkey = f"{ch['mat_name']}|{ch['rgb']}|{ch['transp']}"
+            midx = gb.get_mat_idx(mkey, calibrate_pbr(ch["mat_name"], ch["rgb"], ch["transp"]))
+            if main_raw:
+                main_prims.append((midx, revit_to_gltf_yup(main_raw, project_merc=project_merc)))
+            if wing_raw:
+                wing_prims.append((midx, revit_to_gltf_yup(wing_raw, project_merc=project_merc)))
+        if main_prims:
+            gb.add_node_primitives("of_permanent", main_prims)
+        if wing_prims:
+            gb.add_node_primitives("of_side_wings", wing_prims)
+
     for bkt, chunks in sorted(by_bucket.items()):
         prims = []
         for ch in chunks:
             arr = array.array("f")
             with open(os.path.join(RAW_DIR, ch["file"]), "rb") as bf:
                 arr.fromfile(bf, ch["triangles"] * 9)
+            if link_key == "FM" and bkt == "av" and AV_DZ_TARGETS:
+                for ti in range(ch["triangles"]):
+                    b = ti * 9
+                    xc = (arr[b] + arr[b + 3] + arr[b + 6]) / 3.0
+                    yc = (arr[b + 1] + arr[b + 4] + arr[b + 7]) / 3.0
+                    best_dz = min(AV_DZ_TARGETS, key=lambda t: (xc - t[0]) ** 2 + (yc - t[1]) ** 2)[2]
+                    arr[b + 2] += best_dz
+                    arr[b + 5] += best_dz
+                    arr[b + 8] += best_dz
             gcoords = revit_to_gltf_yup(arr, project_merc=project_merc)
             mkey = f"{ch['mat_name']}|{ch['rgb']}|{ch['transp']}"
             midx = gb.get_mat_idx(mkey, calibrate_pbr(ch["mat_name"], ch["rgb"], ch["transp"]))

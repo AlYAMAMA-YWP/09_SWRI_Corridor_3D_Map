@@ -56,6 +56,7 @@ export function createStudioViewer(modalEl) {
       subtitle: '9,460 مثلثاً من الخوازيق الساندة وغرفة الخرسانة ومداخل DN2800 وقاع البحر',
       parts: {
         of_permanent: 'المنشأة الخرسانية والمداخل',
+        of_side_wings: 'غرف الفائض الجانبية (DN1000)',
         of_secant: 'خوازيق السند المتقاطعة',
         of_seabed: 'قاع البحر والصخور',
         of_water: 'حجم مياه البحر الهيدروليكي',

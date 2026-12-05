@@ -391,14 +391,22 @@ map.on('style.load', async () => {
       type: 'line',
       source: 'corridor-assets',
       filter: ['==', ['get', 'id'], '1-FM'],
-      paint: { 'line-color': '#ca8a04', 'line-width': 4, 'line-opacity': 0.9 },
+      paint: {
+        'line-color': '#ca8a04',
+        'line-width': 4,
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0.9, 15.6, 0.0],
+      },
     });
     map.addLayer({
       id: 'route-2fma-glow',
       type: 'line',
       source: 'corridor-assets',
       filter: ['==', ['get', 'id'], '2-FMa'],
-      paint: { 'line-color': '#b46c08', 'line-width': 4, 'line-opacity': 0.9 },
+      paint: {
+        'line-color': '#b46c08',
+        'line-width': 4,
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0.9, 15.6, 0.0],
+      },
     });
     map.addLayer({
       id: 'tb-fills',
@@ -408,10 +416,32 @@ map.on('style.load', async () => {
       paint: { 'fill-color': '#38bdf8', 'fill-opacity': 0.08 },
     });
 
+    const sync2DAssetFilters = () => {
+      const isChk = (name) => Boolean(document.querySelector(`[data-layer="${name}"]`)?.checked);
+      const pinMarks = [];
+      if (isChk('ps')) pinMarks.push('SWRI-MAIN-PS');
+      if (isChk('of')) pinMarks.push('SWRI-MARINE-OUTFALL');
+      map.setFilter('station-pins', [
+        'all',
+        ['==', ['get', 'kind'], 'station_pin'],
+        ['in', ['get', 'mark'], ['literal', pinMarks]],
+      ]);
+
+      const fillKinds = [];
+      if (isChk('tb')) fillKinds.push('thrust_block');
+      if (isChk('ps')) fillKinds.push('pump_station');
+      if (isChk('of')) fillKinds.push('marine_outfall');
+      map.setFilter('tb-fills', ['in', ['get', 'kind'], ['literal', fillKinds]]);
+    };
+
     const corridor3D = createCorridor3DLayer(
       bundle.meta,
       (msg) => { hudStatus.textContent = msg; },
       () => {
+        document.querySelectorAll('[data-layer]').forEach((chk) => {
+          corridor3D.setLayerVisible(chk.dataset.layer, chk.checked);
+        });
+        sync2DAssetFilters();
         hudStatus.textContent = `جاهز: مجسمات Revit LOD 400 محمّلة (${bundle.meta.av_count} غرفة + ${bundle.meta.tb_count} كتل)`;
       }
     );
@@ -478,15 +508,27 @@ map.on('style.load', async () => {
 
     const xrayBtn = document.getElementById('elev-xray-btn');
     const trueBtn = document.getElementById('elev-true-btn');
+    const setBuriedLayersChecked = (checked) => {
+      ['tb', 'secant'].forEach((lk) => {
+        const chk = document.querySelector(`[data-layer="${lk}"]`);
+        if (chk) {
+          chk.checked = checked;
+          corridor3D.setLayerVisible(lk, checked);
+        }
+      });
+      sync2DAssetFilters();
+    };
     xrayBtn.addEventListener('click', () => {
       xrayBtn.classList.add('active');
       trueBtn.classList.remove('active');
       corridor3D.setElevationMode('corridor_xray');
+      setBuriedLayersChecked(false);
     });
     trueBtn.addEventListener('click', () => {
       trueBtn.classList.add('active');
       xrayBtn.classList.remove('active');
       corridor3D.setElevationMode('true_datum');
+      setBuriedLayersChecked(true);
     });
 
     document.querySelectorAll('[data-layer]').forEach((chk) => {
@@ -497,6 +539,7 @@ map.on('style.load', async () => {
         if (lk === 'fm1') map.setLayoutProperty('route-1fm-glow', 'visibility', vis ? 'visible' : 'none');
         if (lk === 'fm2') map.setLayoutProperty('route-2fma-glow', 'visibility', vis ? 'visible' : 'none');
         if (lk === 'av')  map.setLayoutProperty('av-pins', 'visibility', vis ? 'visible' : 'none');
+        sync2DAssetFilters();
       });
     });
 

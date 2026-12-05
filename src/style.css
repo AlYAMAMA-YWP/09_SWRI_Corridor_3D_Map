@@ -658,9 +658,10 @@ body,
   .exec-actions { justify-content: flex-start; }
   .exec-btn { font-size: 10.5px; padding: 5px 8px; }
   #studio-of-top-btn, #pres-mode-btn { display: none; }
-  .hud-toggle-btn { top: 112px; }
-  .hud-panel { top: 112px; max-height: 60vh; }
+  .hud-toggle-btn { top: 124px; }
+  .hud-panel { top: 124px; max-height: 60vh; }
   .tour-banner { bottom: 12px; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
   .tour-controls { width: 100%; justify-content: flex-end; }
   .studio-topbar { flex-direction: column; align-items: stretch; }
+  .studio-bottombar { max-height: 36vh; overflow-y: auto; }
 }

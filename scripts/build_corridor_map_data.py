@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import os
+import xml.etree.ElementTree as ET
 import xml.sax.saxutils as xml_esc
 
 E0 = 509550.000
@@ -162,7 +163,7 @@ for key, code, color_hex, label_ar, disc in [
         f"<Placemark><name>{xml_esc.escape(code)} DN2800</name>"
         f"<description>{xml_esc.escape(label_ar)} | Length: {ln['length_3d_m']:.2f}m | Vol: {fm_vol_by_disc.get(disc, 0.0):.3f} m3</description>"
         f"<styleUrl>#pipe_{key}</styleUrl>"
-        f"<LineString><tessellate>1</tessellate><coordinates>{coords_kml}</coordinates></LineString></Placemark>"
+        f"<LineString><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><coordinates>{coords_kml}</coordinates></LineString></Placemark>"
     )
 
 # 2. 22 Air Valve Chambers (IFC-CI-0063)
@@ -223,9 +224,12 @@ for av in fm["air_valves"]:
         "properties": {"kind": "air_valve_poly", "mark": av["mark"], "line": av["line"]},
         "geometry": {"type": "Polygon", "coordinates": [close_ring(wall_quad)]},
     })
+    av_desc = xml_esc.escape(
+        f"Line: {av['line']} | Station: {av['station']} | {av['type_code']} | IL: {item['invert_m']}m | GL: {item['gl_m']}m | Depth: {item['depth_m']}m"
+    )
     kml_placemarks.append(
         f"<Placemark><name>{xml_esc.escape(av['mark'])}</name>"
-        f"<description>Line: {av['line']} | Station: {av['station']} | {av['type_code']} | IL: {item['invert_m']}m | GL: {item['gl_m']}m | Depth: {item['depth_m']}m</description>"
+        f"<description>{av_desc}</description>"
         f"<styleUrl>#av_pin</styleUrl>"
         f"<Point><coordinates>{lng},{lat},{item['z_roof_top']}</coordinates></Point></Placemark>"
     )
@@ -450,16 +454,19 @@ kml_doc = f"""<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
 <Document>
   <name>SWRI Al-Sawari &amp; King Saud 3D Corridor (6.72 km)</name>
+  <LookAt><longitude>39.0604</longitude><latitude>21.8081</latitude><range>8500</range><tilt>45</tilt><heading>-12</heading></LookAt>
   <Style id="pipe_1FM"><LineStyle><color>ff048aca</color><width>5</width></LineStyle></Style>
   <Style id="pipe_2FMa"><LineStyle><color>ff086cb4</color><width>5</width></LineStyle></Style>
   <Style id="av_pin"><IconStyle><color>ffe9a50e</color><scale>1.0</scale></IconStyle></Style>
-  {"".join(kml_placemarks)}
+  {"\n  ".join(kml_placemarks)}
 </Document>
 </kml>
 """
 kml_path = os.path.join(OUT_DIR, "SWRI_Corridor_3D_GoogleEarth.kml")
 with open(kml_path, "w", encoding="utf-8") as f:
     f.write(kml_doc)
+ET.parse(kml_path)
+print("KML_XML_VALID=PASS")
 
 print("DATA_BUILT_OK")
 print("  bundle_bytes:", os.path.getsize(bundle_path), "| ps_boxes:", bundle["meta"]["ps_boxes_count"], "| of_tris:", bundle["meta"]["of_tris_count"])

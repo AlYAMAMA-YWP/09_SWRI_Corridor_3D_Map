@@ -2,5 +2,6 @@ node_modules/
 dist/
 _raw_export/
 .venv/
+preview/voice_samples/
 .DS_Store
 *.log

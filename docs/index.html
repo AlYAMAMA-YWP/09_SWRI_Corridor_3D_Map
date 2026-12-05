@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>خريطة مشروع الصواري الثلاثية الأبعاد — SWRI 3D Corridor Google Map</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M12 36h40v8H12z' fill='%2310b981'/%3E%3Ccircle cx='50' cy='26' r='8' fill='%23f59e0b'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-BnUsp6fy.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BYCkki-o.css">
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <!-- Compact Mobile Expand Toggle (auto-shown when HUD collapsed) -->
+    <button id="hud-toggle-btn" class="hud-toggle-btn hidden" type="button" aria-label="فتح لوحة التحكم">
+      <span class="dot-live"></span>
+      <span>التحكم والطبقات</span>
+    </button>
+
+    <!-- Top-Right RTL Glass Control Panel -->
+    <aside id="hud-panel" class="hud-panel" aria-label="لوحة التحكم">
+      <div class="hud-header">
+        <div>
+          <div class="hud-kicker">SWRI · 001/7513/04/00/4</div>
+          <h1 class="hud-title">نموذج الصواري 3D على خرائط جوجل</h1>
+        </div>
+        <button id="hud-collapse-btn" class="icon-btn" type="button" title="طي اللوحة" aria-label="طي اللوحة">✕</button>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-chip">
+          <span class="stat-val">6.72 كم</span>
+          <span class="stat-lbl">المسار</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-val">DN2800</span>
+          <span class="stat-lbl">1-FM &amp; 2-FMa</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-val">22 + 5</span>
+          <span class="stat-lbl">غرف + كتل</span>
+        </div>
+      </div>
+
+      <section class="hud-section">
+        <div class="section-lbl">الانتقال السريع (كاميرا 3D)</div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-preset="overview" type="button">المسار بالكامل</button>
+          <button class="preset-btn" data-preset="ps" type="button">محطة الضخ (شرق)</button>
+          <button class="preset-btn" data-preset="av" type="button">غرف الهواء (AV-04)</button>
+          <button class="preset-btn" data-preset="of" type="button">المصب البحري (غرب)</button>
+        </div>
+      </section>
+
+      <section class="hud-section">
+        <div class="section-lbl">خريطة الأساس (Google Maps)</div>
+        <div class="basemap-row">
+          <button class="bm-btn active" data-bm="hybrid" type="button">قمر صناعي + شوارع</button>
+          <button class="bm-btn" data-bm="sat" type="button">قمر صناعي</button>
+          <button class="bm-btn" data-bm="road" type="button">خريطة</button>
+        </div>
+      </section>
+
+      <section class="hud-section">
+        <div class="section-lbl">منسوب العرض الثلاثي الأبعاد</div>
+        <div class="basemap-row">
+          <button id="elev-xray-btn" class="bm-btn active" type="button">رفع سطحي (+4.5 م X-Ray)</button>
+          <button id="elev-true-btn" class="bm-btn" type="button">منسوب MSL الحقيقي</button>
+        </div>
+      </section>
+
+      <section class="hud-section">
+        <div class="section-lbl">طبقات النموذج الهندسي</div>
+        <div class="layer-list">
+          <label class="layer-item"><input type="checkbox" data-layer="ps" checked /><span class="swatch sw-ps"></span> محطة الضخ (7,263 عنصراً)</label>
+          <label class="layer-item"><input type="checkbox" data-layer="fm1" checked /><span class="swatch sw-fm1"></span> خط الطرد 1-FM (6,909.85 م)</label>
+          <label class="layer-item"><input type="checkbox" data-layer="fm2" checked /><span class="swatch sw-fm2"></span> خط الطرد 2-FMa (6,917.71 م)</label>
+          <label class="layer-item"><input type="checkbox" data-layer="av" checked /><span class="swatch sw-av"></span> غرف صمامات الهواء (22 غرفة)</label>
+          <label class="layer-item"><input type="checkbox" data-layer="tb" checked /><span class="swatch sw-tb"></span> الكتل الخرسانية (5 كتل)</label>
+          <label class="layer-item"><input type="checkbox" data-layer="of" checked /><span class="swatch sw-of"></span> المصب البحري الدائم</label>
+          <label class="layer-item"><input type="checkbox" data-layer="secant" checked /><span class="swatch sw-sec"></span> خوازيق السند المؤقتة (Secant)</label>
+        </div>
+      </section>
+
+      <div class="action-row">
+        <button id="copy-link-btn" class="action-btn primary" type="button">نسخ رابط الموقع الحالي</button>
+        <a class="action-btn secondary" href="./data/SWRI_Corridor_3D_GoogleEarth.kml" download="SWRI_Corridor_3D_GoogleEarth.kml">تحميل KML (Google Earth)</a>
+      </div>
+
+      <div id="hud-status" class="hud-status">جاري تحميل النموذج الثلاثي الأبعاد...</div>
+    </aside>
+
+    <!-- Bottom-Left Asset Inspector Drawer -->
+    <section id="inspector-card" class="inspector-card hidden" aria-live="polite">
+      <div class="insp-head">
+        <div>
+          <div id="insp-badge" class="insp-badge">ASSET</div>
+          <h2 id="insp-title" class="insp-title">تفاصيل العنصر</h2>
+        </div>
+        <button id="insp-close-btn" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
+      </div>
+      <div id="insp-rows" class="insp-rows"></div>
+      <a id="insp-gmaps-link" class="gmaps-btn" href="#" target="_blank" rel="noopener noreferrer">
+        افتح هذا الموقع على خرائط جوجل ↗
+      </a>
+    </section>
+
+  </body>
+</html>

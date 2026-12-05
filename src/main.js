@@ -1,6 +1,7 @@
 import './style.css';
 import maplibregl from 'maplibre-gl';
 import { createCorridor3DLayer } from './scene/corridor3DLayer.js';
+import { createStudioViewer } from './scene/studioViewer.js';
 
 const BASEMAPS = {
   hybrid: [
@@ -24,26 +25,46 @@ const BASEMAPS = {
 };
 
 const isDesktop = () => window.innerWidth > 768;
+
 const PRESETS = {
-  overview: { center: [39.0604, 21.8081], zoom: 13.4, pitch: 46, bearing: -14 },
-  ps:       { center: [39.0931, 21.8114], zoom: 17.6, pitch: 62, bearing: -25 },
+  overview: { bounds: [[39.0265, 21.8035], [39.0955, 21.8125]], pitch: 44, bearing: -12 },
+  ps:       { center: [39.0930, 21.8114], zoom: 17.8, pitch: 60, bearing: -28 },
   av:       { center: [39.0687, 21.8101], zoom: 18.6, pitch: 60, bearing: -22 },
-  of:       { center: [39.0279, 21.8048], zoom: 17.8, pitch: 62, bearing: 28 },
+  of:       { center: [39.0279, 21.8048], zoom: 18.0, pitch: 60, bearing: 28 },
 };
-const flyPreset = (p, animate = true) => {
-  const pad = isDesktop()
-    ? { top: 40, bottom: 40, left: 40, right: 380 }
-    : { top: 30, bottom: 30, left: 15, right: 15 };
-  if (p === PRESETS.overview) {
-    const camOpts = { padding: pad, pitch: 44, bearing: -12, duration: animate ? 1300 : 0 };
-    if (animate) map.fitBounds([[39.0265, 21.8035], [39.0955, 21.8125]], camOpts);
-    else map.fitBounds([[39.0265, 21.8035], [39.0955, 21.8125]], { ...camOpts, duration: 0 });
-    return;
-  }
-  const opts = { ...p, padding: pad };
-  if (animate) map.flyTo({ ...opts, duration: 1300, essential: true });
-  else map.jumpTo(opts);
-};
+
+const TOUR_STOPS = [
+  {
+    preset: 'overview',
+    title: '1. النظرة الشاملة لمسار تصريف الأمطار (6.72 كم)',
+    desc: 'يربط المشروع محطة الرفع الرئيسية شرقاً بالمصب البحري غرباً عبر خطي طرد عملاقين بقطر DN2800 GRP بمحاذاة طريق الملك سعود.',
+    waitMs: 5200,
+  },
+  {
+    preset: 'ps',
+    title: '2. محطة رفع الملك سعود الرئيسية ومباني الموقع العام',
+    desc: 'نموذج Revit LOD 400 كامل (7,263 عنصراً) يشمل الخزانات السفلية والمضخات والونش العلوي والمباني المساندة والأسوار والطرق.',
+    waitMs: 5500,
+  },
+  {
+    center: [39.0927, 21.8111], zoom: 18.7, pitch: 62, bearing: -42,
+    title: '3. الكتل الخرسانية الداعمة الشرقية (TB-1 & TB-2)',
+    desc: 'تفريغ بولي مصمت بالكامل حول منحنيات خطوط الطرد بعد الخروج من هيدرات المحطة مباشرةً بـ 0 تعارضات.',
+    waitMs: 5000,
+  },
+  {
+    preset: 'av',
+    title: '4. غرف صمامات الهواء الخرسانية (22 غرفة — IFC-CI-0063)',
+    desc: 'غرف مزدوجة متوازية بقواعد مقصوصة هندسياً لمنع أي تداخل مع وجود فتحات الصيانة المعدنية أعلى الغرف.',
+    waitMs: 5000,
+  },
+  {
+    preset: 'of',
+    title: '5. المصب البحري على ساحل البحر الأحمر (SWRI_MarineOutfall)',
+    desc: 'غرفة المصب الخرسانية وخوازيق السند المتقاطعة والكتل TB-6/TB-7 عند علامة الصفر البحري بمحاذاة منشأة الشاطئ الفعلية.',
+    waitMs: 5500,
+  },
+];
 
 const hudPanel = document.getElementById('hud-panel');
 const hudToggleBtn = document.getElementById('hud-toggle-btn');
@@ -54,19 +75,26 @@ const inspBadge = document.getElementById('insp-badge');
 const inspTitle = document.getElementById('insp-title');
 const inspRows = document.getElementById('insp-rows');
 const inspGmaps = document.getElementById('insp-gmaps-link');
+const inspStudioBtn = document.getElementById('insp-studio-btn');
 const inspCloseBtn = document.getElementById('insp-close-btn');
+const tourBanner = document.getElementById('tour-banner');
+const tourStepBadge = document.getElementById('tour-step-badge');
+const tourTitle = document.getElementById('tour-title');
+const tourDesc = document.getElementById('tour-desc');
+const tourBtn = document.getElementById('tour-btn');
+const tourStopBtn = document.getElementById('tour-stop-btn');
+const presModeBtn = document.getElementById('pres-mode-btn');
+
+const studio = createStudioViewer(document.getElementById('studio-modal'));
 
 const setHudCollapsed = (collapsed) => {
   hudPanel.classList.toggle('hidden', collapsed);
   hudToggleBtn.classList.toggle('hidden', !collapsed);
 };
 
-// Auto-collapse control panel on mobile <= 768px per 3D HUD guidelines
 let userToggledHud = false;
 const syncResponsiveHud = () => {
-  if (!userToggledHud) {
-    setHudCollapsed(window.innerWidth <= 768);
-  }
+  if (!userToggledHud) setHudCollapsed(!isDesktop());
 };
 syncResponsiveHud();
 window.addEventListener('resize', syncResponsiveHud);
@@ -74,14 +102,21 @@ hudCollapseBtn.addEventListener('click', () => { userToggledHud = true; setHudCo
 hudToggleBtn.addEventListener('click', () => { userToggledHud = true; setHudCollapsed(false); });
 inspCloseBtn.addEventListener('click', () => inspCard.classList.add('hidden'));
 
+presModeBtn.addEventListener('click', () => {
+  userToggledHud = true;
+  const hide = !hudPanel.classList.contains('hidden');
+  setHudCollapsed(hide);
+  presModeBtn.classList.toggle('active', hide);
+});
+
 const map = new maplibregl.Map({
   container: 'map',
   hash: true,
-  center: PRESETS.overview.center,
-  zoom: PRESETS.overview.zoom,
-  pitch: PRESETS.overview.pitch,
-  bearing: PRESETS.overview.bearing,
-  maxPitch: 80,
+  center: [39.0604, 21.8081],
+  zoom: 13.4,
+  pitch: 44,
+  bearing: -12,
+  maxPitch: 82,
   antialias: true,
   style: {
     version: 8,
@@ -101,6 +136,32 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
 map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
 
+const getPad = () => {
+  const hudVisible = !hudPanel.classList.contains('hidden') && isDesktop();
+  return {
+    top: isDesktop() ? 86 : 110,
+    bottom: 40,
+    left: 30,
+    right: hudVisible ? 385 : 30,
+  };
+};
+
+const flyToTarget = (cfg, animate = true) => {
+  const pad = getPad();
+  if (cfg.bounds) {
+    map.fitBounds(cfg.bounds, {
+      padding: pad,
+      pitch: cfg.pitch ?? 44,
+      bearing: cfg.bearing ?? -12,
+      duration: animate ? 1500 : 0,
+    });
+  } else {
+    const opts = { ...cfg, padding: pad };
+    if (animate) map.flyTo({ ...opts, duration: 1500, essential: true });
+    else map.jumpTo(opts);
+  }
+};
+
 function showInspector(props) {
   inspBadge.textContent = props.mark || props.id || props.kind || 'SWRI';
   inspTitle.textContent = props.name_ar || props.name || props.mark || 'عنصر هندسي';
@@ -116,7 +177,7 @@ function showInspector(props) {
   if (props.gl_m !== undefined) rows.push(['منسوب الأرض (NGL)', `${props.gl_m} م`]);
   if (props.depth_m !== undefined) rows.push(['عمق الحفر', `${props.depth_m} م`]);
   if (props.z_bot !== undefined && props.z_top !== undefined) rows.push(['المناسيب (Z)', `${props.z_bot} .. ${props.z_top} م`]);
-  if (props.elements) rows.push(['عناصر Revit', `${props.elements}`]);
+  if (props.elements) rows.push(['عناصر Revit LOD 400', `${props.elements}`]);
   if (props.easting && props.northing) rows.push(['إحداثي UTM 37N', `${props.easting} E, ${props.northing} N`]);
   if (props.lat && props.lng) {
     rows.push(['WGS84', `${Number(props.lat).toFixed(6)}, ${Number(props.lng).toFixed(6)}`]);
@@ -126,65 +187,122 @@ function showInspector(props) {
     inspGmaps.classList.add('hidden');
   }
 
+  // Enable direct LOD 400 Studio inspection when Pump Station or Outfall selected
+  const mk = props.mark || '';
+  if (mk === 'SWRI-MAIN-PS') {
+    inspStudioBtn.classList.remove('hidden');
+    inspStudioBtn.onclick = () => studio.open('ps');
+  } else if (mk === 'SWRI-MARINE-OUTFALL') {
+    inspStudioBtn.classList.remove('hidden');
+    inspStudioBtn.onclick = () => studio.open('of');
+  } else {
+    inspStudioBtn.classList.add('hidden');
+  }
+
   inspRows.innerHTML = rows
     .map(([k, v]) => `<div class="insp-row"><span class="insp-k">${k}</span><span class="insp-v">${v}</span></div>`)
     .join('');
   inspCard.classList.remove('hidden');
 }
 
-map.on('load', async () => {
+// Studio modal button triggers
+document.getElementById('studio-ps-top-btn').addEventListener('click', () => studio.open('ps'));
+document.getElementById('studio-of-top-btn').addEventListener('click', () => studio.open('of'));
+document.querySelectorAll('.studio-trigger').forEach((btn) => {
+  btn.addEventListener('click', () => studio.open(btn.dataset.studio));
+});
+
+// Guided Tour Engine
+let tourTimer = null;
+let tourActive = false;
+const stopTour = () => {
+  tourActive = false;
+  if (tourTimer) clearTimeout(tourTimer);
+  tourTimer = null;
+  tourBanner.classList.add('hidden');
+  tourBtn.textContent = 'جولة عرض تنفيذية 🎬';
+};
+const runTourStep = (idx) => {
+  if (!tourActive || idx >= TOUR_STOPS.length) {
+    stopTour();
+    return;
+  }
+  const st = TOUR_STOPS[idx];
+  tourStepBadge.textContent = `${idx + 1} / ${TOUR_STOPS.length}`;
+  tourTitle.textContent = st.title;
+  tourDesc.textContent = st.desc;
+  tourBanner.classList.remove('hidden');
+  flyToTarget(st.preset ? PRESETS[st.preset] : st, true);
+  tourTimer = setTimeout(() => runTourStep(idx + 1), st.waitMs);
+};
+tourBtn.addEventListener('click', () => {
+  if (tourActive) { stopTour(); return; }
+  tourActive = true;
+  tourBtn.textContent = 'إيقاف الجولة ⏹';
+  runTourStep(0);
+});
+tourStopBtn.addEventListener('click', stopTour);
+
+// Start fetching corridor metadata immediately in parallel with MapLibre style init
+const dataPromise = Promise.all([
+  fetch('./data/corridor_3d_bundle.json').then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }),
+  fetch('./data/corridor_assets.geojson').then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }),
+]);
+
+map.on('style.load', async () => {
   try {
-    const [bundleRes, geoRes] = await Promise.all([
-      fetch('./data/corridor_3d_bundle.json'),
-      fetch('./data/corridor_assets.geojson'),
-    ]);
-    if (!bundleRes.ok || !geoRes.ok) {
-      throw new Error(`HTTP error loading corridor data (${bundleRes.status}/${geoRes.status})`);
-    }
-    const [bundle, geojson] = await Promise.all([bundleRes.json(), geoRes.json()]);
+    const [bundle, geojson] = await dataPromise;
 
     map.addSource('corridor-assets', { type: 'geojson', data: geojson });
 
-    // Glowing route lines visible at full 6.72km zoom-out
     map.addLayer({
       id: 'route-1fm-glow',
       type: 'line',
       source: 'corridor-assets',
       filter: ['==', ['get', 'id'], '1-FM'],
-      paint: { 'line-color': '#38bdf8', 'line-width': 4, 'line-opacity': 0.85 },
+      paint: { 'line-color': '#ca8a04', 'line-width': 4, 'line-opacity': 0.9 },
     });
     map.addLayer({
       id: 'route-2fma-glow',
       type: 'line',
       source: 'corridor-assets',
       filter: ['==', ['get', 'id'], '2-FMa'],
-      paint: { 'line-color': '#10b981', 'line-width': 4, 'line-opacity': 0.85 },
+      paint: { 'line-color': '#b46c08', 'line-width': 4, 'line-opacity': 0.9 },
     });
-
-    // Clickable footprints
     map.addLayer({
       id: 'tb-fills',
       type: 'fill',
       source: 'corridor-assets',
       filter: ['in', ['get', 'kind'], ['literal', ['thrust_block', 'pump_station', 'marine_outfall']]],
-      paint: { 'fill-color': '#38bdf8', 'fill-opacity': 0.14 },
+      paint: { 'fill-color': '#38bdf8', 'fill-opacity': 0.08 },
     });
 
-    // Mount Three.js Custom 3D BIM Layer right above ground footprints
-    const corridor3D = createCorridor3DLayer(bundle);
+    const corridor3D = createCorridor3DLayer(
+      bundle.meta,
+      (msg) => { hudStatus.textContent = msg; },
+      () => {
+        hudStatus.textContent = `جاهز: مجسمات Revit LOD 400 محمّلة (${bundle.meta.av_count} غرفة + ${bundle.meta.tb_count} كتل)`;
+      }
+    );
+    corridor3D.setPipelinesForFlow(bundle.pipelines);
     map.addLayer(corridor3D);
 
-    // Clickable interactive pins above 3D geometry
     map.addLayer({
       id: 'av-pins',
       type: 'circle',
       source: 'corridor-assets',
       filter: ['==', ['get', 'kind'], 'air_valve'],
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 18, 8],
-        'circle-color': '#f59e0b',
-        'circle-stroke-width': 1.5,
-        'circle-stroke-color': '#0f172a',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 18, 7],
+        'circle-color': '#0ea5e9',
+        'circle-stroke-width': 1.8,
+        'circle-stroke-color': '#ffffff',
       },
     });
     map.addLayer({
@@ -193,39 +311,35 @@ map.on('load', async () => {
       source: 'corridor-assets',
       filter: ['==', ['get', 'kind'], 'station_pin'],
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 7, 17, 11],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 7, 17, 10],
         'circle-color': ['case', ['==', ['get', 'mark'], 'SWRI-MAIN-PS'], '#10b981', '#ec4899'],
         'circle-stroke-width': 2.5,
         'circle-stroke-color': '#ffffff',
       },
     });
 
-    const clickLayers = ['av-pins', 'station-pins', 'tb-fills', 'route-1fm-glow', 'route-2fma-glow'];
-    clickLayers.forEach((lid) => {
+    if (!window.location.hash) {
+      flyToTarget(PRESETS.overview, false);
+    }
+
+    ['av-pins', 'station-pins', 'tb-fills', 'route-1fm-glow', 'route-2fma-glow'].forEach((lid) => {
       map.on('mouseenter', lid, () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', lid, () => { map.getCanvas().style.cursor = ''; });
       map.on('click', lid, (e) => {
-        if (e.features && e.features[0]) {
-          showInspector(e.features[0].properties);
-        }
+        if (e.features && e.features[0]) showInspector(e.features[0].properties);
       });
     });
 
-    if (!window.location.hash) {
-      flyPreset(PRESETS.overview, false);
-    }
-
-    // Fly-to presets
     document.querySelectorAll('.preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        stopTour();
         document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const p = PRESETS[btn.dataset.preset];
-        if (p) flyPreset(p, true);
+        if (p) flyToTarget(p, true);
       });
     });
 
-    // Basemap switching
     document.querySelectorAll('[data-bm]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-bm]').forEach((b) => b.classList.remove('active'));
@@ -237,21 +351,19 @@ map.on('load', async () => {
       });
     });
 
-    // Elevation lift toggle
     const xrayBtn = document.getElementById('elev-xray-btn');
     const trueBtn = document.getElementById('elev-true-btn');
     xrayBtn.addEventListener('click', () => {
       xrayBtn.classList.add('active');
       trueBtn.classList.remove('active');
-      corridor3D.setElevationOffset(6.5);
+      corridor3D.setElevationMode('corridor_xray');
     });
     trueBtn.addEventListener('click', () => {
       trueBtn.classList.add('active');
       xrayBtn.classList.remove('active');
-      corridor3D.setElevationOffset(0.0);
+      corridor3D.setElevationMode('true_datum');
     });
 
-    // Layer visibility checkboxes
     document.querySelectorAll('[data-layer]').forEach((chk) => {
       chk.addEventListener('change', () => {
         const lk = chk.dataset.layer;
@@ -263,19 +375,16 @@ map.on('load', async () => {
       });
     });
 
-    // Copy current shareable link
     const copyBtn = document.getElementById('copy-link-btn');
     copyBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(window.location.href);
         copyBtn.textContent = 'تم نسخ الرابط ✓';
-        setTimeout(() => { copyBtn.textContent = 'نسخ رابط الموقع الحالي'; }, 2000);
+        setTimeout(() => { copyBtn.textContent = 'نسخ رابط المشهد الحالي'; }, 2000);
       } catch {
         window.prompt('انسخ الرابط التالي:', window.location.href);
       }
     });
-
-    hudStatus.textContent = `جاهز: ${bundle.meta.ps_boxes_count} مجسم محطة + ${bundle.meta.av_count} غرفة هواء + ${bundle.meta.of_tris_count} سطح مصب`;
   } catch (err) {
     console.error('Corridor 3D init failed:', err);
     hudStatus.textContent = `خطأ تحميل: ${err.message}`;

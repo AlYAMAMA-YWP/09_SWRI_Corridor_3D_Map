@@ -125,8 +125,8 @@ geojson_features = []
 kml_placemarks = []
 
 for key, code, color_hex, label_ar, disc in [
-    ("1FM", "1-FM", "#1e88e5", "خط الطرد الرئيسي الشمالي 1-FM (DN2800 GRP)", "FM-PIPE-1FM"),
-    ("2FMa", "2-FMa", "#00b894", "خط الطرد الرئيسي الجنوبي 2-FMa (DN2800 GRP)", "FM-PIPE-2FMa"),
+    ("1FM", "1-FM", "#ca8a04", "خط الطرد الرئيسي الشمالي 1-FM (DN2800 GRP)", "FM-PIPE-1FM"),
+    ("2FMa", "2-FMa", "#b46c08", "خط الطرد الرئيسي الجنوبي 2-FMa (DN2800 GRP)", "FM-PIPE-2FMa"),
 ]:
     ln = fm["lines"][key]
     wgs_nodes = []
@@ -450,9 +450,9 @@ kml_doc = f"""<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
 <Document>
   <name>SWRI Al-Sawari &amp; King Saud 3D Corridor (6.72 km)</name>
-  <Style id="pipe_1FM"><LineStyle><color>ffe5881e</color><width>5</width></LineStyle></Style>
-  <Style id="pipe_2FMa"><LineStyle><color>ff94b800</color><width>5</width></LineStyle></Style>
-  <Style id="av_pin"><IconStyle><color>ff0b9ef5</color><scale>1.0</scale></IconStyle></Style>
+  <Style id="pipe_1FM"><LineStyle><color>ff048aca</color><width>5</width></LineStyle></Style>
+  <Style id="pipe_2FMa"><LineStyle><color>ff086cb4</color><width>5</width></LineStyle></Style>
+  <Style id="av_pin"><IconStyle><color>ffe9a50e</color><scale>1.0</scale></IconStyle></Style>
   {"".join(kml_placemarks)}
 </Document>
 </kml>

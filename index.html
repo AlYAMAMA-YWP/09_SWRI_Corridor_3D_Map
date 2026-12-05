@@ -3,19 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>خريطة مشروع الصواري الثلاثية الأبعاد — SWRI 3D Corridor Google Map</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M12 36h40v8H12z' fill='%2310b981'/%3E%3Ccircle cx='50' cy='26' r='8' fill='%23f59e0b'/%3E%3C/svg%3E" />
+    <title>منصة أمانة جدة 3D — مشروع الصواري وطريق الملك سعود (SWRI BIM)</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1528'/%3E%3Cpath d='M10 38h44v8H10z' fill='%230ea5e9'/%3E%3Crect x='38' y='16' width='16' height='18' rx='2' fill='%23d4af37'/%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
     <div id="map"></div>
 
-    <!-- Compact Mobile Expand Toggle (auto-shown when HUD collapsed) -->
+    <!-- Executive Jeddah Municipality Top Header Bar -->
+    <header id="exec-header" class="exec-header">
+      <div class="exec-brand">
+        <div class="exec-emblem" aria-hidden="true">SWRI</div>
+        <div>
+          <div class="exec-kicker">أمانة محافظة جدة · مشروع تصريف مياه الأمطار بحي الصواري وطريق الملك سعود</div>
+          <div class="exec-title">النموذج الفيدرالي ثلاثي الأبعاد (Revit LOD 400 × Google Maps Satellite)</div>
+        </div>
+      </div>
+
+      <div class="exec-actions">
+        <button id="tour-btn" class="exec-btn gold" type="button">جولة عرض تنفيذية 🎬</button>
+        <button id="studio-ps-top-btn" class="exec-btn accent" type="button">معاينة محطة الضخ LOD 400 🔍</button>
+        <button id="studio-of-top-btn" class="exec-btn outline" type="button">معاينة المصب البحري 🔍</button>
+        <button id="pres-mode-btn" class="exec-btn outline" type="button" title="إخفاء/إظهار القوائم للعرض على الشاشات">وضع العرض</button>
+      </div>
+    </header>
+
+    <!-- Tour Narrative Caption Banner -->
+    <div id="tour-banner" class="tour-banner hidden" aria-live="polite">
+      <div class="tour-step-badge" id="tour-step-badge">1 / 5</div>
+      <div class="tour-copy">
+        <div class="tour-title" id="tour-title"></div>
+        <div class="tour-desc" id="tour-desc"></div>
+      </div>
+      <button id="tour-stop-btn" class="icon-btn" type="button" aria-label="إيقاف الجولة">✕</button>
+    </div>
+
+    <!-- Compact Expand Toggle (Mobile / Collapsed HUD) -->
     <button id="hud-toggle-btn" class="hud-toggle-btn hidden" type="button" aria-label="فتح لوحة التحكم">
       <span class="dot-live"></span>
       <span>التحكم والطبقات</span>
@@ -25,8 +57,8 @@
     <aside id="hud-panel" class="hud-panel" aria-label="لوحة التحكم">
       <div class="hud-header">
         <div>
-          <div class="hud-kicker">SWRI · 001/7513/04/00/4</div>
-          <h1 class="hud-title">نموذج الصواري 3D على خرائط جوجل</h1>
+          <div class="hud-kicker">عقد 001/7513/04/00/4 · EPSG:32637</div>
+          <h1 class="hud-title">إدارة المشهد والطبقات الهندسية</h1>
         </div>
         <button id="hud-collapse-btn" class="icon-btn" type="button" title="طي اللوحة" aria-label="طي اللوحة">✕</button>
       </div>
@@ -34,25 +66,34 @@
       <div class="stat-strip">
         <div class="stat-chip">
           <span class="stat-val">6.72 كم</span>
-          <span class="stat-lbl">المسار</span>
+          <span class="stat-lbl">خطا DN2800</span>
         </div>
         <div class="stat-chip">
-          <span class="stat-val">DN2800</span>
-          <span class="stat-lbl">1-FM &amp; 2-FMa</span>
+          <span class="stat-val">185K+</span>
+          <span class="stat-lbl">مثلث LOD 400</span>
         </div>
         <div class="stat-chip">
-          <span class="stat-val">22 + 5</span>
-          <span class="stat-lbl">غرف + كتل</span>
+          <span class="stat-val">0 تعارض</span>
+          <span class="stat-lbl">Solid-Boolean</span>
         </div>
       </div>
 
       <section class="hud-section">
-        <div class="section-lbl">الانتقال السريع (كاميرا 3D)</div>
+        <div class="section-lbl">الانتقال السريع على الخريطة</div>
         <div class="preset-grid">
           <button class="preset-btn active" data-preset="overview" type="button">المسار بالكامل</button>
-          <button class="preset-btn" data-preset="ps" type="button">محطة الضخ (شرق)</button>
+          <button class="preset-btn" data-preset="ps" type="button">محطة الضخ + الموقع</button>
           <button class="preset-btn" data-preset="av" type="button">غرف الهواء (AV-04)</button>
           <button class="preset-btn" data-preset="of" type="button">المصب البحري (غرب)</button>
+        </div>
+      </section>
+
+      <section class="hud-section">
+        <div class="section-lbl">فحص معماري مكبّر (مقطع رأسي تفاعلي)</div>
+        <div class="basemap-row">
+          <button class="bm-btn studio-trigger" data-studio="ps" type="button">محطة الضخ LOD 400</button>
+          <button class="bm-btn studio-trigger" data-studio="of" type="button">المصب البحري</button>
+          <button class="bm-btn studio-trigger" data-studio="site" type="button">الموقع العام</button>
         </div>
       </section>
 
@@ -68,30 +109,31 @@
       <section class="hud-section">
         <div class="section-lbl">منسوب العرض الثلاثي الأبعاد</div>
         <div class="basemap-row">
-          <button id="elev-xray-btn" class="bm-btn active" type="button">رفع سطحي (+4.5 م X-Ray)</button>
-          <button id="elev-true-btn" class="bm-btn" type="button">منسوب MSL الحقيقي</button>
+          <button id="elev-xray-btn" class="bm-btn active" type="button">مبانٍ مثبتة + مسار سطحي</button>
+          <button id="elev-true-btn" class="bm-btn" type="button">منسوب MSL 1:1</button>
         </div>
       </section>
 
       <section class="hud-section">
-        <div class="section-lbl">طبقات النموذج الهندسي</div>
+        <div class="section-lbl">طبقات مجسمات Revit الفعلية</div>
         <div class="layer-list">
-          <label class="layer-item"><input type="checkbox" data-layer="ps" checked /><span class="swatch sw-ps"></span> محطة الضخ (7,263 عنصراً)</label>
+          <label class="layer-item"><input type="checkbox" data-layer="site" checked /><span class="swatch sw-site"></span> مخطط الموقع العام والأسوار والطرق</label>
+          <label class="layer-item"><input type="checkbox" data-layer="ps" checked /><span class="swatch sw-ps"></span> محطة الضخ LOD 400 (7,263 عنصراً)</label>
           <label class="layer-item"><input type="checkbox" data-layer="fm1" checked /><span class="swatch sw-fm1"></span> خط الطرد 1-FM (6,909.85 م)</label>
           <label class="layer-item"><input type="checkbox" data-layer="fm2" checked /><span class="swatch sw-fm2"></span> خط الطرد 2-FMa (6,917.71 م)</label>
           <label class="layer-item"><input type="checkbox" data-layer="av" checked /><span class="swatch sw-av"></span> غرف صمامات الهواء (22 غرفة)</label>
-          <label class="layer-item"><input type="checkbox" data-layer="tb" checked /><span class="swatch sw-tb"></span> الكتل الخرسانية (5 كتل)</label>
+          <label class="layer-item"><input type="checkbox" data-layer="tb" checked /><span class="swatch sw-tb"></span> الكتل الخرسانية الداعمة (5 كتل)</label>
           <label class="layer-item"><input type="checkbox" data-layer="of" checked /><span class="swatch sw-of"></span> المصب البحري الدائم</label>
           <label class="layer-item"><input type="checkbox" data-layer="secant" checked /><span class="swatch sw-sec"></span> خوازيق السند المؤقتة (Secant)</label>
         </div>
       </section>
 
       <div class="action-row">
-        <button id="copy-link-btn" class="action-btn primary" type="button">نسخ رابط الموقع الحالي</button>
-        <a class="action-btn secondary" href="./data/SWRI_Corridor_3D_GoogleEarth.kml" download="SWRI_Corridor_3D_GoogleEarth.kml">تحميل KML (Google Earth)</a>
+        <button id="copy-link-btn" class="action-btn primary" type="button">نسخ رابط المشهد الحالي</button>
+        <a class="action-btn secondary" href="./data/SWRI_Corridor_3D_GoogleEarth.kml" download="SWRI_Corridor_3D_GoogleEarth.kml">تحميل Google Earth KML</a>
       </div>
 
-      <div id="hud-status" class="hud-status">جاري تحميل النموذج الثلاثي الأبعاد...</div>
+      <div id="hud-status" class="hud-status">جاري تحميل مجسمات Revit LOD 400...</div>
     </aside>
 
     <!-- Bottom-Left Asset Inspector Drawer -->
@@ -104,10 +146,42 @@
         <button id="insp-close-btn" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
       </div>
       <div id="insp-rows" class="insp-rows"></div>
-      <a id="insp-gmaps-link" class="gmaps-btn" href="#" target="_blank" rel="noopener noreferrer">
-        افتح هذا الموقع على خرائط جوجل ↗
-      </a>
+      <div class="insp-actions">
+        <a id="insp-gmaps-link" class="gmaps-btn" href="#" target="_blank" rel="noopener noreferrer">
+          افتح في خرائط جوجل ↗
+        </a>
+        <button id="insp-studio-btn" class="insp-studio-btn hidden" type="button">
+          فحص المجسم ثلاثي الأبعاد 🔍
+        </button>
+      </div>
     </section>
+
+    <!-- Fullscreen Architectural Studio Modal (LOD 400 + Live Section Cut) -->
+    <div id="studio-modal" class="studio-modal hidden" role="dialog" aria-modal="true" aria-label="معاينة معمارية ثلاثية الأبعاد">
+      <canvas id="studio-canvas"></canvas>
+
+      <div class="studio-topbar">
+        <div>
+          <div class="studio-kicker">أمانة محافظة جدة · فحص مجسم Revit 2025 الأصلي (LOD 400 PBR)</div>
+          <h2 id="studio-title" class="studio-title">المعاينة الهندسية</h2>
+          <div id="studio-subtitle" class="studio-subtitle"></div>
+        </div>
+        <div class="studio-top-btns">
+          <button id="studio-wire-btn" class="exec-btn outline" type="button">شبكة هندسية</button>
+          <button id="studio-reset-btn" class="exec-btn outline" type="button">إعادة ضبط الكاميرا</button>
+          <button id="studio-close-btn" class="exec-btn gold" type="button">العودة للخريطة ✕</button>
+        </div>
+      </div>
+
+      <div class="studio-bottombar">
+        <div class="studio-slice-box">
+          <label for="studio-slice-range">مقطع أفقي تفاعلي (Section Cut): <strong id="studio-slice-val">كامل</strong></label>
+          <input id="studio-slice-range" type="range" min="0" max="100" value="100" />
+        </div>
+        <div id="studio-parts" class="studio-parts"></div>
+        <div class="studio-hint">اسحب للتدوير · عجلة الفأرة للتكبير · زر يمين للتحريك</div>
+      </div>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

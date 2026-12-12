@@ -5,3 +5,5 @@ _raw_export/
 preview/voice_samples/
 .DS_Store
 *.log
+__pycache__/
+*.pyc

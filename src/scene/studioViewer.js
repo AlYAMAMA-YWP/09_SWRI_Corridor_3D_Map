@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { playBroadcastVoice } from './tourAudioEngine.js';
+import { withAssetVer } from './assetVersion.js';
 
 /**
  * Fullscreen LOD 400 Architectural Studio Modal
@@ -28,7 +29,7 @@ export function createStudioViewer(modalEl) {
   let activeGroup = null;
   let animId = null;
   let studioAudio = null;
-  let activeAudioUrl = './audio/stop_06_studio_ps.mp3';
+  let activeAudioUrl = withAssetVer('./audio/stop_06_studio_ps.mp3');
   let clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 100);
   let modelMinY = -10;
   let modelMaxY = 30;
@@ -38,8 +39,8 @@ export function createStudioViewer(modalEl) {
 
   const MODEL_META = {
     ps: {
-      url: './models/ps_lod400.glb',
-      audioUrl: './audio/stop_06_studio_ps.mp3',
+      url: withAssetVer('./models/ps_lod400.glb'),
+      audioUrl: withAssetVer('./audio/stop_06_studio_ps.mp3'),
       title: 'محطة رفع مياه الأمطار الرئيسية — LOD 400 (Project1.rvt)',
       subtitle: '7,263 عنصراً معمارياً وإنشائياً وميكانيكياً · مضخات وونش علوي وهيدرات DN2800',
       parts: {
@@ -50,8 +51,8 @@ export function createStudioViewer(modalEl) {
       },
     },
     of: {
-      url: './models/outfall_lod400.glb',
-      audioUrl: './audio/stop_05_marine_outfall.mp3',
+      url: withAssetVer('./models/outfall_lod400.glb'),
+      audioUrl: withAssetVer('./audio/stop_05_marine_outfall.mp3'),
       title: 'المصب البحري على البحر الأحمر — LOD 400 (SWRI_MarineOutfall_R2025.rvt)',
       subtitle: '9,460 مثلثاً من الخوازيق الساندة وغرفة الخرسانة ومداخل DN2800 وقاع البحر',
       parts: {
@@ -63,8 +64,8 @@ export function createStudioViewer(modalEl) {
       },
     },
     site: {
-      url: './models/site_compound.glb',
-      audioUrl: './audio/stop_02_pump_station.mp3',
+      url: withAssetVer('./models/site_compound.glb'),
+      audioUrl: withAssetVer('./audio/stop_02_pump_station.mp3'),
       title: 'المخطط العام ومباني محطة الملك سعود المساندة (Master Site Federation)',
       subtitle: 'الأسوار والبوابات والطرق الأسفلتية والجزر الخضراء والمباني المساندة',
       parts: {},
@@ -114,7 +115,7 @@ export function createStudioViewer(modalEl) {
   const open = async (key) => {
     const info = MODEL_META[key];
     if (!info) return;
-    activeAudioUrl = info.audioUrl || './audio/stop_06_studio_ps.mp3';
+    activeAudioUrl = info.audioUrl || withAssetVer('./audio/stop_06_studio_ps.mp3');
     modalEl.classList.remove('hidden');
     disposeScene();
 

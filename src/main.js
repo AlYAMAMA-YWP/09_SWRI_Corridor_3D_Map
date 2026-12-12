@@ -3,6 +3,7 @@ import maplibregl from 'maplibre-gl';
 import { createCorridor3DLayer } from './scene/corridor3DLayer.js';
 import { createStudioViewer } from './scene/studioViewer.js';
 import { createAmbientBed, playBroadcastVoice } from './scene/tourAudioEngine.js';
+import { withAssetVer } from './scene/assetVersion.js';
 
 const BASEMAPS = {
   hybrid: [
@@ -37,35 +38,35 @@ const PRESETS = {
 const TOUR_STOPS = [
   {
     preset: 'overview',
-    audio: './audio/stop_01_overview.mp3',
+    audio: withAssetVer('./audio/stop_01_overview.mp3'),
     title: '1. الشريان الحيوي لمسار الصواري — جدة',
     desc: 'أكثر من 6.5 كم تربط محطة الرفع الرئيسية شرقاً بالمصب البحري على البحر الأحمر غرباً بدون أي تعارضات.',
     waitMs: 5200,
   },
   {
     preset: 'ps',
-    audio: './audio/stop_02_pump_station.mp3',
+    audio: withAssetVer('./audio/stop_02_pump_station.mp3'),
     title: '2. قلب المشروع: محطة رفع الملك سعود الرئيسية',
     desc: 'نموذج تنفيذي دقيق يضم 12 مضخة عملاقة والخزانات السفلية والونش العلوي وكامل المباني المساندة.',
     waitMs: 5500,
   },
   {
     center: [39.0927, 21.8111], zoom: 18.7, pitch: 62, bearing: -42,
-    audio: './audio/stop_03_east_tiein.mp3',
+    audio: withAssetVer('./audio/stop_03_east_tiein.mp3'),
     title: '3. انطلاق خطي الطرد العملاقين بمحاذاة طريق الملك سعود',
     desc: 'خطان متوازيان بقطر يقارب 3 أمتار مع كتل خرسانية داعمة مصممة بأعلى درجات الأمان الهيدروليكي.',
     waitMs: 5000,
   },
   {
     preset: 'av',
-    audio: './audio/stop_04_air_valves.mp3',
+    audio: withAssetVer('./audio/stop_04_air_valves.mp3'),
     title: '4. غرف صمامات الهواء الموزعة على المسار',
     desc: '22 غرفة خرسانية مزدوجة بقواعد خالية من التداخل وفتحات صيانة مباشرة تضمن التشغيل المستدام.',
     waitMs: 5000,
   },
   {
     preset: 'of',
-    audio: './audio/stop_05_marine_outfall.mp3',
+    audio: withAssetVer('./audio/stop_05_marine_outfall.mp3'),
     title: '5. المصب البحري على ساحل البحر الأحمر',
     desc: 'التقاء غرفة المصب الخرسانية وخوازيق السند على عمق يتجاوز 3 أمتار بتكامل تام مع الواقع الميداني.',
     waitMs: 5500,
@@ -368,13 +369,16 @@ tourMuteBtn.addEventListener('click', () => {
 });
 tourStopBtn.addEventListener('click', stopTour);
 
+const kmlLink = document.querySelector('a[download$=".kml"]');
+if (kmlLink) kmlLink.href = withAssetVer('./data/SWRI_Corridor_3D_GoogleEarth.kml');
+
 // Start fetching corridor metadata immediately in parallel with MapLibre style init
 const dataPromise = Promise.all([
-  fetch('./data/corridor_3d_bundle.json').then((r) => {
+  fetch(withAssetVer('./data/corridor_3d_bundle.json')).then((r) => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   }),
-  fetch('./data/corridor_assets.geojson').then((r) => {
+  fetch(withAssetVer('./data/corridor_assets.geojson')).then((r) => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   }),

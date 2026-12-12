@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import maplibregl from 'maplibre-gl';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { withAssetVer } from './assetVersion.js';
 
 /**
  * Real Revit 2025 LOD 400 GLB Custom Layer for MapLibre GL.
@@ -178,10 +179,10 @@ export function createCorridor3DLayer(bundleMeta, onProgress, onReady) {
 
   const loadAllModels = async () => {
     const specs = [
-      { key: 'site', url: './models/site_compound.glb', parent: siteAnchor, label: 'مباني وساحات المحطة', clip: false },
-      { key: 'of',   url: './models/outfall_lod400.glb', parent: ofAnchorGroup, label: 'المصب البحري LOD 400', clip: true },
-      { key: 'fm',   url: './models/fm_corridor_lod400.glb', parent: fmAnchorGroup, label: 'خطوط الطرد وغرف الهواء', clip: true },
-      { key: 'ps',   url: './models/ps_lod400.glb', parent: psAnchorGroup, label: 'محطة الضخ LOD 400 (7,263 عنصراً)', clip: true },
+      { key: 'site', url: withAssetVer('./models/site_compound.glb'), parent: siteAnchor, label: 'مباني وساحات المحطة', clip: false },
+      { key: 'of',   url: withAssetVer('./models/outfall_lod400.glb'), parent: ofAnchorGroup, label: 'المصب البحري LOD 400', clip: true },
+      { key: 'fm',   url: withAssetVer('./models/fm_corridor_lod400.glb'), parent: fmAnchorGroup, label: 'خطوط الطرد وغرف الهواء', clip: true },
+      { key: 'ps',   url: withAssetVer('./models/ps_lod400.glb'), parent: psAnchorGroup, label: 'محطة الضخ LOD 400 (7,263 عنصراً)', clip: true },
     ];
 
     let doneCount = 0;
